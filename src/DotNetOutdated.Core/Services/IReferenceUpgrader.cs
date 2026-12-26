@@ -25,4 +25,10 @@ public interface IReferenceUpgrader
     /// <c>PackageVersion</c>, a shared MSBuild property), so <see cref="Upgrade"/> upgrades and restores them too.
     /// </summary>
     IReadOnlyList<UpgradeProject> FindHeldBackSharingVersion(ReferenceUpgrade upgrade);
+
+    /// <summary>
+    /// Whether two packages read their version from the same version variable (an MSBuild property or a file-based
+    /// app's <c>#:property</c>) in any of their projects, so that upgrading one changes the version of the other too.
+    /// </summary>
+    bool SharesVersionVariable(ReferenceUpgrade upgrade, ReferenceUpgrade other);
 }

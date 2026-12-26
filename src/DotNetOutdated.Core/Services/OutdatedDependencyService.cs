@@ -20,11 +20,13 @@ internal sealed class OutdatedDependencyService(
     IProjectDiscoveryService discoveryService,
     IProjectAnalysisService analysisService,
     INuGetPackageResolutionService resolutionService,
+    INuGetPackageInfoService packageInfoService,
     IFileSystem fileSystem) : IOutdatedDependencyService
 {
     private readonly IProjectDiscoveryService _discoveryService = discoveryService;
     private readonly IProjectAnalysisService _analysisService = analysisService;
     private readonly INuGetPackageResolutionService _resolutionService = resolutionService;
+    private readonly INuGetPackageInfoService _packageInfoService = packageInfoService;
     private readonly IFileSystem _fileSystem = fileSystem;
 
     public async Task<OutdatedReport> FindOutdatedAsync(
@@ -162,7 +164,20 @@ internal sealed class OutdatedDependencyService(
             return null;
         }
 
-        return new OutdatedDependency { Dependency = dependency, LatestVersion = latestVersion };
+        var licenseChange = latestVersion == null || resolvedVersion == null || latestVersion == resolvedVersion
+            ? null
+            : await _packageInfoService.FindLicenseChangeAsync(
+                new LicenseChangeQuery
+                {
+                    PackageId = dependency.Name,
+                    ResolvedVersion = resolvedVersion,
+                    LatestVersion = latestVersion,
+                    Sources = project.Sources,
+                    ProjectFilePath = project.FilePath,
+                },
+                cancellationToken).ConfigureAwait(false);
+
+        return new OutdatedDependency { Dependency = dependency, LatestVersion = latestVersion, LicenseChange = licenseChange };
     }
 
     /// <summary>

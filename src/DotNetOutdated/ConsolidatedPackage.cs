@@ -31,6 +31,9 @@ namespace DotNetOutdated
 
         public NuGetVersion LatestVersion { get; set; }
 
+        /// <summary>How the license of the latest version differs; null when it is the same.</summary>
+        public LicenseChange LicenseChange { get; set; }
+
         public string Name { get; set; }
 
         public List<PackageProjectReference> Projects { get; set; } = new();

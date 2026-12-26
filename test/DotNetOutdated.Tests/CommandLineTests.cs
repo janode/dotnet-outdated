@@ -67,6 +67,9 @@ public class CommandLineTests
         { ["--include-file-based-apps"], "Run: IncludeFileBasedApps=True" },
         { ["-ifs"], "Run: IgnoreFailedSources=True" },
         { ["--ignore-failed-sources"], "Run: IgnoreFailedSources=True" },
+        { ["-alc"], "Run: AllowLicenseChanges=True" },
+        { ["--allow-license-changes"], "Run: AllowLicenseChanges=True" },
+        { ["-u", "-alc", "path"], "Run: Path=path, Upgrade=(True, Auto), AllowLicenseChanges=True" },
         { ["-utd"], "Run: IncludeUpToDate=True" },
         { ["--include-up-to-date"], "Run: IncludeUpToDate=True" },
         { ["-t", "-r", "-f", "-n", "-i", "-fba", "-ifs", "-utd"], "Run: IncludeAutoReferences=True, Transitive=True, FailOnUpdates=True, NoRestore=True, Recursive=True, IncludeFileBasedApps=True, IgnoreFailedSources=True, IncludeUpToDate=True" },
@@ -413,7 +416,7 @@ public class CommandLineTests
             p.Path, p.IncludeAutoReferences, p.Prerelease, p.VersionLock, p.Transitive, p.TransitiveDepth, p.Upgrade,
             p.FailOnUpdates, string.Join("|", p.FilterInclude), string.Join("|", p.FilterExclude), p.OutputFilename,
             p.OutputFileFormat, p.OlderThanDays, p.NoRestore, p.Recursive, p.IncludeFileBasedApps, p.IgnoreFailedSources,
-            p.IncludeUpToDate, p.PrereleaseLabel, p.NuGetCredLogLevel, p.Runtime, p.MaxVersion, p.IdleTimeout));
+            p.AllowLicenseChanges, p.IncludeUpToDate, p.PrereleaseLabel, p.NuGetCredLogLevel, p.Runtime, p.MaxVersion, p.IdleTimeout));
     }
 
     private static string Describe(Values values)
@@ -448,6 +451,7 @@ public class CommandLineTests
         bool Recursive,
         bool IncludeFileBasedApps,
         bool IgnoreFailedSources,
+        bool AllowLicenseChanges,
         bool IncludeUpToDate,
         string PrereleaseLabel,
         LogLevel NuGetCredLogLevel,
@@ -457,7 +461,7 @@ public class CommandLineTests
     {
         public static Values Default { get; } = new(
             null, false, PrereleaseReporting.Auto, VersionLock.None, false, 1, default, false, "", "", null,
-            OutputFormat.Json, 0, false, false, false, false, false, string.Empty, LogLevel.Warning, string.Empty,
+            OutputFormat.Json, 0, false, false, false, false, false, false, string.Empty, LogLevel.Warning, string.Empty,
             string.Empty, 120);
     }
 }

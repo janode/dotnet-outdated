@@ -24,6 +24,9 @@ internal class MarkdownFormatter : IOutputFormatter
     {
         var sb = new StringBuilder();
 
+        // The column is only there when a license isn't confirmed to be the same.
+        var hasLicenseChanges = projects.SelectMany(p => p.TargetFrameworks).SelectMany(f => f.Dependencies).Any(d => d.LicenseChange != null);
+
         sb.AppendLine("# Outdated Packages");
         sb.AppendLine();
         foreach (var project in projects.OrderBy(p => p.Name))
@@ -34,8 +37,8 @@ internal class MarkdownFormatter : IOutputFormatter
             {
                 sb.AppendLine($"### Target:{targetFramework.Name}");
                 sb.AppendLine();
-                sb.AppendLine("|Package|Transitive|Current|Last|Severity|");
-                sb.AppendLine("|-|-|-:|-:|-:|");
+                sb.Append("|Package|Transitive|Current|Last|Severity|").AppendLine(hasLicenseChanges ? "License|" : string.Empty);
+                sb.Append("|-|-|-:|-:|-:|").AppendLine(hasLicenseChanges ? "-|" : string.Empty);
                 foreach (var dependency in targetFramework.Dependencies)
                 {
                     sb.Append('|');
@@ -71,7 +74,13 @@ internal class MarkdownFormatter : IOutputFormatter
                         sb.Append('$');
                     }
                     sb.Append('|');
-                    sb.AppendLine(dependency.UpgradeSeverity.ToString());
+                    sb.Append(dependency.UpgradeSeverity);
+                    if (hasLicenseChanges)
+                    {
+                        sb.Append('|').Append(GetLicenseChange(dependency.LicenseChange)).Append('|');
+                    }
+
+                    sb.AppendLine();
                 }
                 sb.AppendLine();
             }
@@ -88,6 +97,10 @@ internal class MarkdownFormatter : IOutputFormatter
 
         await writer.WriteAsync(sb.ToString()).ConfigureAwait(false);
     }
+
+    // Marked with a warning sign when it needs a review before upgrading.
+    private static string GetLicenseChange(LicenseChange? change) =>
+        change == null ? string.Empty : (change.RequiresReview ? "⚠️ " : string.Empty) + change.Description.Replace("|", @"\|").Replace("->", "→");
 
     private static (string? color, string? matching, string? rest)? GetFormattedLatestVersion(OutdatedDependency dependency)
     {

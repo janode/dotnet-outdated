@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
+using DotNetOutdated.Core.Models;
 using NuGet.Versioning;
 
 namespace DotNetOutdated.Core.Services
@@ -24,5 +25,17 @@ namespace DotNetOutdated.Core.Services
         /// downloaded or read.
         /// </returns>
         Task<bool> DeclaresTargetFrameworkUnsupportedAsync(TargetFrameworkSupportQuery query, CancellationToken cancellationToken = default);
+
+        /// <summary>
+        /// Compares the licenses two versions of a package declare. Expressions are compared as they are, and license
+        /// files by their text, ignoring line wrapping and the years of copyright notices. A version is read from the
+        /// global packages folder when it is there, and otherwise from the query's sources; the whole package is
+        /// downloaded only when both versions have a license file, or the source doesn't serve the manifest alone.
+        /// </summary>
+        /// <returns>
+        /// How the license differs, or <see langword="null"/> when it is the same. A license that can't be read gives a
+        /// change with <see cref="LicenseChangeKind.NotComparable"/> rather than an error.
+        /// </returns>
+        Task<LicenseChange?> FindLicenseChangeAsync(LicenseChangeQuery query, CancellationToken cancellationToken = default);
     }
 }

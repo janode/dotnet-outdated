@@ -350,6 +350,130 @@ public class UpgradePackagesTests
         Assert.DoesNotContain(lines, line => line.Contains("doesn't support net8.0"));
     }
 
+    [Theory]
+    [InlineData(LicenseChangeKind.Changed, "has a different license")]
+    [InlineData(LicenseChangeKind.NotComparable, "may have a different license")]
+    public async Task APackageWhoseLicenseNeedsAReview_IsNotUpgraded_WhileTheOthersAre(LicenseChangeKind kind, string expected)
+    {
+        // Arrange
+        UpgradeReturns(UpgradeOutcome.Upgraded);
+
+        // Act
+        (bool success, string written) = await RunUpgradeOf([WithLicenseChange(kind, PackageLicenseType.File, "Contoso.Paid", "Contoso.Free")]);
+
+        // Assert
+        Assert.True(success);
+        Assert.Contains(
+            $"Contoso.Paid 2.0.0 {expected} than 1.0.0 (MIT -> LICENSE.md (file)), so it wasn't upgraded. Review the license, then pass --allow-license-changes to upgrade it.",
+            Lines(written));
+        _upgrader.Received(1).Upgrade(Arg.Any<ReferenceUpgrade>());
+        _upgrader.Received(1).Upgrade(Arg.Is<ReferenceUpgrade>(upgrade => upgrade.Name == "Contoso.Free"));
+    }
+
+    [Fact]
+    public async Task APackageWhoseLicenseNeedsAReview_IsUpgraded_WhenLicenseChangesAreAllowed()
+    {
+        // Arrange
+        UpgradeReturns(UpgradeOutcome.Upgraded);
+
+        // Act
+        (_, string written) = await RunUpgradeOf(
+            [WithLicenseChange(LicenseChangeKind.Changed, PackageLicenseType.File, "Contoso.Paid")], allowLicenseChanges: true);
+
+        // Assert
+        Assert.DoesNotContain("wasn't upgraded", written);
+        _upgrader.Received(1).Upgrade(Arg.Is<ReferenceUpgrade>(upgrade => upgrade.Name == "Contoso.Paid"));
+    }
+
+    [Fact]
+    public async Task APackageThatOnlyMovedToAnExpression_IsUpgraded()
+    {
+        // Arrange
+        UpgradeReturns(UpgradeOutcome.Upgraded);
+
+        // Act
+        await RunUpgradeOf([WithLicenseChange(LicenseChangeKind.NotComparable, PackageLicenseType.Expression, "Contoso.Moved")]);
+
+        // Assert
+        _upgrader.Received(1).Upgrade(Arg.Is<ReferenceUpgrade>(upgrade => upgrade.Name == "Contoso.Moved"));
+    }
+
+    [Theory]
+    [InlineData("\n", false, 0)]
+    [InlineData("y\n", false, 1)]
+    [InlineData("\n", true, 1)]
+    public async Task Prompt_ShowsTheLicenseChange_AndDefaultsToNoUnlessAllowed(string input, bool allowLicenseChanges, int upgrades)
+    {
+        // Arrange
+        UpgradeReturns(UpgradeOutcome.Upgraded);
+
+        // Act
+        (_, string written) = await RunUpgradeOf(
+            [WithLicenseChange(LicenseChangeKind.Changed, PackageLicenseType.File, "Contoso.Paid")], UpgradeType.Prompt, input, allowLicenseChanges);
+
+        // Assert
+        Assert.Contains("License: MIT -> LICENSE.md (file)", Lines(written));
+        Assert.Contains(allowLicenseChanges ? "[Y/n]" : "[y/N]", written);
+        _upgrader.Received(upgrades).Upgrade(Arg.Any<ReferenceUpgrade>());
+    }
+
+    [Fact]
+    public async Task APackageThatSharesItsVersionWithOneWhoseLicenseNeedsAReview_IsNotUpgradedEither()
+    {
+        // Arrange: Contoso.Free and Contoso.Paid both read $(ContosoVersion), so upgrading one would upgrade the other.
+        UpgradeReturns(UpgradeOutcome.Upgraded);
+        SharesAVersionVariable("Contoso.Free", "Contoso.Paid");
+
+        // Act
+        (bool success, string written) = await RunUpgradeOf(
+            [WithLicenseChange(LicenseChangeKind.Changed, PackageLicenseType.File, "Contoso.Paid", "Contoso.Free", "Contoso.Other")]);
+
+        // Assert
+        Assert.True(success);
+        Assert.Contains(
+            "Contoso.Free wasn't upgraded to 2.0.0, because it reads its version from the same property as a package whose license may change: " +
+            "Contoso.Paid (MIT -> LICENSE.md (file)). Review the license, then pass --allow-license-changes to upgrade it.",
+            Lines(written));
+        _upgrader.Received(1).Upgrade(Arg.Any<ReferenceUpgrade>());
+        _upgrader.Received(1).Upgrade(Arg.Is<ReferenceUpgrade>(upgrade => upgrade.Name == "Contoso.Other"));
+    }
+
+    [Fact]
+    public async Task Prompt_SaysThatAPackageSharingItsVersionChangesItsLicense_UntilThatIsAccepted()
+    {
+        // Arrange
+        UpgradeReturns(UpgradeOutcome.Upgraded);
+        SharesAVersionVariable("Contoso.Free", "Contoso.Paid");
+        var project = WithLicenseChange(LicenseChangeKind.Changed, PackageLicenseType.File, "Contoso.Paid", "Contoso.Free");
+        const string message = "Contoso.Paid reads its version from the same property, so it will be upgraded too. License: MIT -> LICENSE.md (file)";
+
+        // Act
+        (_, string declined) = await RunUpgradeOf([project], UpgradeType.Prompt, "n\n\n");
+        _upgrader.DidNotReceiveWithAnyArgs().Upgrade(default!);
+        (_, string accepted) = await RunUpgradeOf([project], UpgradeType.Prompt, "y\n\n");
+
+        // Assert
+        Assert.Contains(message, Lines(declined));
+        Assert.DoesNotContain(message, Lines(accepted));
+        _upgrader.Received(2).Upgrade(Arg.Any<ReferenceUpgrade>());
+    }
+
+    private void SharesAVersionVariable(string first, string second) =>
+        _upgrader.SharesVersionVariable(Arg.Any<ReferenceUpgrade>(), Arg.Any<ReferenceUpgrade>()).Returns(call =>
+            new[] { call.ArgAt<ReferenceUpgrade>(0).Name, call.ArgAt<ReferenceUpgrade>(1).Name }.Order().SequenceEqual(new[] { first, second }.Order()));
+
+    // The first package's license changes from MIT to one of latestType; the others keep theirs.
+    private static OutdatedProject WithLicenseChange(LicenseChangeKind kind, PackageLicenseType latestType, string name, params string[] others)
+    {
+        var change = new LicenseChange
+        {
+            Kind = kind,
+            ResolvedLicense = new PackageLicense { Type = PackageLicenseType.Expression, Value = "MIT" },
+            LatestLicense = new PackageLicense { Type = latestType, Value = latestType == PackageLicenseType.File ? "LICENSE.md" : "Apache-2.0" },
+        };
+        return Project(TargetFramework("net8.0", [Outdated(Package(name)) with { LicenseChange = change }, .. others.Select(other => Outdated(Package(other)))]));
+    }
+
     // net8.0 shares its version with net10.0 (an unconditional reference, say), so the upgrader writes both.
     private void SharesItsVersion(UpgradeOutcome outcome)
     {
@@ -413,7 +537,7 @@ public class UpgradePackagesTests
         return RunUpgradeOf([Project(TargetFramework("net8.0", dependencies.Select(Outdated).ToArray()))], upgradeType, input);
     }
 
-    private async Task<(bool Success, string Written)> RunUpgradeOf(List<OutdatedProject> projects, UpgradeType upgradeType = UpgradeType.Auto, string input = null)
+    private async Task<(bool Success, string Written)> RunUpgradeOf(List<OutdatedProject> projects, UpgradeType upgradeType = UpgradeType.Auto, string input = null, bool allowLicenseChanges = false)
     {
         var program = new Program(
             Substitute.For<System.IO.Abstractions.IFileSystem>(),
@@ -423,7 +547,8 @@ public class UpgradePackagesTests
             _nuget,
             new DotNetRunnerOptions())
         {
-            Upgrade = (true, upgradeType)
+            Upgrade = (true, upgradeType),
+            AllowLicenseChanges = allowLicenseChanges,
         };
 
         using var console = new MockConsole(input);

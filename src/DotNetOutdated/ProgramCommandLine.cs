@@ -126,6 +126,9 @@ namespace DotNetOutdated
       public Option<bool> IgnoreFailedSources { get; } = Flag("--ignore-failed-sources", "-ifs",
           "Treat package source failures as warnings.");
 
+      public Option<bool> AllowLicenseChanges { get; } = Flag("--allow-license-changes", "-alc",
+          "Upgrade packages even when the license of the new version is different, or can't be confirmed to be the same.");
+
       public Option<bool> IncludeUpToDate { get; } = Flag("--include-up-to-date", "-utd",
           "Include all dependencies in the report even the ones not outdated.");
 
@@ -211,6 +214,7 @@ namespace DotNetOutdated
             Recursive,
             IncludeFileBasedApps,
             IgnoreFailedSources,
+            AllowLicenseChanges,
             IncludeUpToDate,
             PrereleaseLabel,
             NuGetCredLogLevel,
@@ -263,6 +267,7 @@ namespace DotNetOutdated
          program.Recursive = parseResult.GetValue(Recursive);
          program.IncludeFileBasedApps = parseResult.GetValue(IncludeFileBasedApps);
          program.IgnoreFailedSources = parseResult.GetValue(IgnoreFailedSources);
+         program.AllowLicenseChanges = parseResult.GetValue(AllowLicenseChanges);
          program.IncludeUpToDate = parseResult.GetValue(IncludeUpToDate);
          program.PrereleaseLabel = parseResult.GetValue(PrereleaseLabel);
          program.NuGetCredLogLevel = parseResult.GetValue(NuGetCredLogLevel);

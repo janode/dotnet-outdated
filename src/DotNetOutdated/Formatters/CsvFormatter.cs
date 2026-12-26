@@ -42,7 +42,11 @@ internal class CsvFormatter : IOutputFormatter
                             DependencyName = dependency.Dependency.Name,
                             ResolvedVersion = dependency.Dependency.ResolvedVersion?.ToString(),
                             LatestVersion = dependency.LatestVersion?.ToString(),
-                            UpgradeSeverity = upgradeSeverity
+                            UpgradeSeverity = upgradeSeverity,
+                            LicenseChange = dependency.LicenseChange?.Kind.ToString(),
+                            ResolvedLicense = dependency.LicenseChange?.ResolvedLicense.Description,
+                            LatestLicense = dependency.LicenseChange?.LatestLicense.Description,
+                            LicenseRequiresReview = dependency.LicenseChange?.RequiresReview.ToString(CultureInfo.InvariantCulture),
                         });
                     }
                 }

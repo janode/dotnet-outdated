@@ -112,6 +112,12 @@ namespace DotNetOutdated.Core.Models
         /// </summary>
         public NuGetVersion? LatestVersion { get; init; }
 
+        /// <summary>
+        /// How the license of <see cref="LatestVersion"/> differs from that of the resolved version;
+        /// <see langword="null"/> when it is the same, or there is no newer version.
+        /// </summary>
+        public LicenseChange? LicenseChange { get; init; }
+
         /// <summary>Why <see cref="LatestVersion"/> is unknown, or <see cref="Models.LatestVersionUnknownReason.None"/> when it is known.</summary>
         public LatestVersionUnknownReason LatestVersionUnknownReason => GetLatestVersionUnknownReason(Dependency, LatestVersion);
 

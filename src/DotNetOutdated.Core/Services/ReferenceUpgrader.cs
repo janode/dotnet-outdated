@@ -192,6 +192,49 @@ namespace DotNetOutdated.Core.Services
             }
         }
 
+        public bool SharesVersionVariable(ReferenceUpgrade upgrade, ReferenceUpgrade other)
+        {
+            ArgumentNullException.ThrowIfNull(upgrade);
+            ArgumentNullException.ThrowIfNull(other);
+
+            lock (_gate)
+            {
+                var directives = new FileBasedAppDirectives(_fileSystem, _evaluator, _ => { });
+                var locations = VariableLocations(upgrade);
+                return locations.Count > 0 && locations.Overlaps(VariableLocations(other));
+
+                HashSet<string> VariableLocations(ReferenceUpgrade reference) => reference.Projects
+                    .Distinct()
+                    .SelectMany(project => VersionVariableLocations(directives, project, reference.Name, reference.Kind ?? ReferenceKind.Package))
+                    .ToHashSet(LocationComparer);
+            }
+        }
+
+        // Where the version variable a project's reference reads is defined; empty when it doesn't read one, or the
+        // project's files can't be read, in which case its upgrade fails too.
+        private IReadOnlyList<string> VersionVariableLocations(FileBasedAppDirectives directives, UpgradeProject project, string name, ReferenceKind kind)
+        {
+            try
+            {
+                if (project.Path.IsCSharpFile())
+                {
+                    return directives.PackageVariables(project.Path, kind).TryGetValue(name, out var directiveVariable)
+                        ? [.. FileBasedVariableLocations(directives, project.Path, directiveVariable).Select(location => location.Location)]
+                        : [];
+                }
+
+                return kind == ReferenceKind.Package &&
+                       _evaluator.GetPackageVersions(project.Path, project.TargetFramework).TryGetValue(name, out var declaration) &&
+                       declaration.Variable is { UnsupportedReason: null } variable
+                    ? [VariableLocation(variable)]
+                    : [];
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                return [];
+            }
+        }
+
         // The held-back projects whose package version is written where an upgraded project's is, in the order they
         // were found, each project's version locations, and every held-back project that references the package.
         private sealed record SharingPlan(

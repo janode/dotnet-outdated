@@ -203,6 +203,12 @@ namespace DotNetOutdated.Tests
                             {
                                 Dependency = new Dependency { Name = "Contoso.Widgets", VersionRange = VersionRange.Parse("1.0.0"), ResolvedVersion = new NuGetVersion("1.0.0"), IsTransitive = true },
                                 LatestVersion = new NuGetVersion("1.2.0"),
+                                LicenseChange = new LicenseChange
+                                {
+                                    Kind = LicenseChangeKind.Changed,
+                                    ResolvedLicense = new PackageLicense { Type = PackageLicenseType.Expression, Value = "MIT" },
+                                    LatestLicense = new PackageLicense { Type = PackageLicenseType.File, Value = "LICENSE.md" },
+                                },
                             },
                             new OutdatedDependency
                             {
@@ -221,8 +227,9 @@ namespace DotNetOutdated.Tests
                 "[{\"name\":\"p\",\"filePath\":\"/test/p.csproj\",\"targetFrameworks\":[" +
                 "{\"name\":\"net9.0\",\"dependencies\":[]}," +
                 "{\"name\":\"net8.0-windows\",\"dependencies\":[" +
-                "{\"name\":\"Contoso.Widgets\",\"version\":\"1.0.0\",\"latestVersion\":\"1.2.0\",\"isAutoReferenced\":false,\"isTransitive\":true,\"kind\":\"package\",\"upgradeSeverity\":\"Minor\"}," +
-                "{\"name\":\"Contoso.Sdk\",\"version\":\"2.0.0\",\"latestVersion\":\"2.0.0\",\"isAutoReferenced\":true,\"isTransitive\":false,\"kind\":\"sdk\",\"upgradeSeverity\":\"None\"}]}]}]",
+                "{\"name\":\"Contoso.Widgets\",\"version\":\"1.0.0\",\"latestVersion\":\"1.2.0\",\"isAutoReferenced\":false,\"isTransitive\":true,\"kind\":\"package\",\"upgradeSeverity\":\"Minor\"," +
+                "\"licenseChange\":{\"kind\":\"Changed\",\"requiresReview\":true,\"resolvedLicense\":\"MIT\",\"latestLicense\":\"LICENSE.md (file)\"}}," +
+                "{\"name\":\"Contoso.Sdk\",\"version\":\"2.0.0\",\"latestVersion\":\"2.0.0\",\"isAutoReferenced\":true,\"isTransitive\":false,\"kind\":\"sdk\",\"upgradeSeverity\":\"None\",\"licenseChange\":null}]}]}]",
                 analyzed);
         }
 

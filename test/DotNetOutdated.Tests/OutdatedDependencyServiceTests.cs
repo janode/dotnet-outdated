@@ -31,6 +31,7 @@ namespace DotNetOutdated.Tests
         private readonly IProjectAnalysisService _analysis = Substitute.For<IProjectAnalysisService>();
         private readonly Dictionary<string, IReadOnlyList<Project>> _analyzed = [];
         private readonly INuGetPackageResolutionService _resolution = Substitute.For<INuGetPackageResolutionService>();
+        private readonly INuGetPackageInfoService _packageInfo = Substitute.For<INuGetPackageInfoService>();
         private readonly Dictionary<string, string> _latestVersions = new(StringComparer.OrdinalIgnoreCase);
 
         public OutdatedDependencyServiceTests()
@@ -59,6 +60,34 @@ namespace DotNetOutdated.Tests
             Assert.Equal(["Alpha", "Zeta"], dependencies.Select(d => d.Dependency.Name));
             Assert.Equal(DependencyUpgradeSeverity.Minor, dependencies[0].UpgradeSeverity);
             Assert.Equal(DependencyUpgradeSeverity.Major, dependencies[1].UpgradeSeverity);
+        }
+
+        [Fact]
+        public async Task ALicenseChange_IsReportedWithTheNewerVersion()
+        {
+            _latestVersions["Changed"] = "2.0.0";
+            _latestVersions["Same"] = "2.0.0";
+            var change = new LicenseChange
+            {
+                Kind = LicenseChangeKind.Changed,
+                ResolvedLicense = new PackageLicense { Type = PackageLicenseType.Expression, Value = "MIT" },
+                LatestLicense = new PackageLicense { Type = PackageLicenseType.File, Value = "LICENSE.md" },
+            };
+            var project = Project("App", Dependency("Changed", "1.0.0"), Dependency("Same", "1.0.0"), Dependency("Current", "1.0.0"));
+            _packageInfo.FindLicenseChangeAsync(
+                    Arg.Is<LicenseChangeQuery>(q =>
+                        q.PackageId == "Changed" && q.ResolvedVersion == NuGetVersion.Parse("1.0.0") && q.LatestVersion == NuGetVersion.Parse("2.0.0") &&
+                        q.Sources.SequenceEqual(project.Sources) && q.ProjectFilePath == project.FilePath),
+                    Arg.Any<CancellationToken>())
+                .Returns(change);
+
+            var result = await Find([project], new OutdatedOptions { IncludeUpToDate = true }, cancellationToken: TestContext.Current.CancellationToken);
+
+            var dependencies = Assert.Single(Assert.Single(result).TargetFrameworks).Dependencies;
+            Assert.Equal([("Changed", change), ("Current", null), ("Same", null)], dependencies.Select(d => (d.Dependency.Name, d.LicenseChange)));
+
+            // There is nothing to compare for a dependency without a newer version.
+            await _packageInfo.DidNotReceive().FindLicenseChangeAsync(Arg.Is<LicenseChangeQuery>(q => q.PackageId == "Current"), Arg.Any<CancellationToken>());
         }
 
         [Fact]
@@ -445,7 +474,7 @@ namespace DotNetOutdated.Tests
             _fileSystem.AddFile(path, new MockFileData(path.EndsWith(".cs", StringComparison.Ordinal) ? "#!/usr/bin/env dotnet" : "<Project />"));
 
         private OutdatedDependencyService Service(INuGetPackageResolutionService? resolution = null) =>
-            new(new ProjectDiscoveryService(_fileSystem), _analysis, resolution ?? _resolution, _fileSystem);
+            new(new ProjectDiscoveryService(_fileSystem), _analysis, resolution ?? _resolution, _packageInfo, _fileSystem);
 
         private static Dependency Dependency(string name, string version, bool isAutoReferenced = false, bool isDevelopmentDependency = false)
         {
