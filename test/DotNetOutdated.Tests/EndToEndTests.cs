@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Threading.Tasks;
 using System.Xml.Linq;
 using DotNetOutdated.Core.Services;
 using Microsoft.Extensions.DependencyInjection;
@@ -473,6 +474,50 @@ public static class EndToEndTests
             .ToDictionary(e => (string)e.Attribute("Include"), e => (string)e.Attribute("Version"));
 
         Assert.Equal("8.0.1", csprojDependencyVersions["DotNetOutdated.Fake.TextJson"]);
+    }
+
+    [Fact]
+    public static async Task Can_Upgrade_To_Versions_Chosen_Interactively()
+    {
+        using var directory = TestSetup("nuget-org");
+        var projectPath = Path.Combine(directory.Path, "Project.csproj");
+        File.Delete(Path.Combine(directory.Path, "nuget-org.csproj"));
+        File.WriteAllText(
+            projectPath,
+            """
+            <Project Sdk="Microsoft.NET.Sdk">
+              <PropertyGroup>
+                <TargetFramework>netstandard2.0</TargetFramework>
+              </PropertyGroup>
+              <ItemGroup>
+                <PackageReference Include="DotNetOutdated.Fake.Http" Version="1.0.4" />
+                <PackageReference Include="DotNetOutdated.Fake.Json" Version="12.0.1" />
+                <PackageReference Include="DotNetOutdated.Fake.TextJson" Version="6.0.0" />
+              </ItemGroup>
+            </Project>
+            """);
+
+        // Http stays as it is, Json gets its latest version and TextJson its minor one.
+        var terminal = new FakeTerminal().Press(
+            ConsoleKey.DownArrow, ConsoleKey.RightArrow, ConsoleKey.RightArrow, ConsoleKey.DownArrow, ConsoleKey.RightArrow, ConsoleKey.Enter);
+        await using var services = new ServiceCollection()
+            .AddSingleton<IConsole>(terminal)
+            .AddSingleton<IReporter>(new ConsoleReporter(terminal))
+            .AddSingleton<NuGet.Common.ILogger>(NuGet.Common.NullLogger.Instance)
+            .AddDotNetOutdated()
+            .BuildServiceProvider();
+        var program = ActivatorUtilities.CreateInstance<Program>(services);
+        program.Path = directory.Path;
+        program.Upgrade = (true, UpgradeType.Interactive);
+
+        Assert.Equal(0, await program.OnExecute(terminal));
+
+        Assert.Contains("  DotNetOutdated.Fake.Http      (*) 1.0.4               ( ) 2.3.0", terminal.Transcript);
+        Assert.Contains("  DotNetOutdated.Fake.Json      ( ) 12.0.1  ( ) 12.0.3  (*) 13.0.4", terminal.Transcript);
+        Assert.Contains("> DotNetOutdated.Fake.TextJson  ( ) 6.0.0   (*) 6.0.1   ( ) 10.0.0", terminal.Transcript);
+        Assert.Equal(
+            ["1.0.4", "13.0.4", "6.0.1"],
+            XDocument.Load(projectPath).Descendants("PackageReference").Select(reference => (string)reference.Attribute("Version")));
     }
 
     [Fact]

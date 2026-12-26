@@ -49,6 +49,8 @@ namespace DotNetOutdated
 
       public (bool HasValue, UpgradeType UpgradeType) Upgrade { get; set; }
 
+      private bool ChoosesUpgradesInteractively => Upgrade is (true, UpgradeType.Interactive);
+
       public bool FailOnUpdates { get; set; } = false;
 
       public List<string> FilterInclude { get; set; } = [];
@@ -119,6 +121,10 @@ namespace DotNetOutdated
          {
             var stopwatch = Stopwatch.StartNew();
 
+            // Say so before the analysis, which can take a while.
+            if (ChoosesUpgradesInteractively && console is not IInteractiveConsole { IsTerminal: true })
+               throw new CommandValidationException("Choosing upgrades with -u:interactive needs a terminal, but the input or output is redirected. Pass -u to upgrade every package.");
+
             // If no path is set, use the current directory
             if (string.IsNullOrEmpty(Path))
                Path = _fileSystem.Directory.GetCurrentDirectory();
@@ -142,7 +148,7 @@ namespace DotNetOutdated
                if (!Upgrade.HasValue)
                {
                   console.WriteLine();
-                  console.WriteLine("You can upgrade packages to the latest version by passing the -u or -u:prompt option.");
+                  console.WriteLine("You can upgrade packages to the latest version by passing the -u, -u:prompt or -u:interactive option.");
                }
 
                // Output report file
@@ -179,7 +185,19 @@ namespace DotNetOutdated
 
          console.WriteLine();
 
-         var consolidatedPackages = projects.ConsolidatePackages();
+         IReadOnlyList<ConsolidatedPackage> consolidatedPackages = projects.ConsolidatePackages();
+
+         // Every package with the version chosen for it, including those that stay as they are.
+         IReadOnlyList<ConsolidatedPackage> choices = [];
+         if (ChoosesUpgradesInteractively && consolidatedPackages.Count != 0)
+         {
+            choices = UpgradePicker.Choose((IInteractiveConsole)console, consolidatedPackages);
+            consolidatedPackages = [.. choices.Where(package => package.LatestVersion != package.ResolvedVersion)];
+
+            console.WriteLine();
+            if (consolidatedPackages.Count == 0)
+               console.WriteLine("No upgrades were chosen, so nothing was changed.");
+         }
 
          foreach (var package in consolidatedPackages)
          {
@@ -197,19 +215,33 @@ namespace DotNetOutdated
                continue;
             }
 
+            // This package where another version of it was chosen. A project left as it is that shares its version with
+            // one upgraded here changes with it, so it is held back for the upgrader to restore as well. One that gets
+            // an upgrade of its own is not, which makes choosing every latest version the same as -u.
+            var otherChoices = choices
+               .Where(other => other.Kind == package.Kind &&
+                               string.Equals(other.Name, package.Name, StringComparison.OrdinalIgnoreCase) &&
+                               other.LatestVersion != package.LatestVersion)
+               .ToList();
+            var chosenOtherwise = otherChoices.SelectMany(other => other.Projects).ToList();
+            var leftAsIs = otherChoices.Where(other => other.LatestVersion == other.ResolvedVersion).SelectMany(other => other.Projects);
+
             var request = new ReferenceUpgrade
             {
                Name = package.Name,
                Kind = package.Kind,
                Version = package.LatestVersion,
                Projects = upgradedProjects.Select(ToUpgradeProject).ToList(),
-               HeldBack = heldBack.Select(ToUpgradeProject).ToList(),
+               HeldBack = heldBack.Concat(leftAsIs).Select(ToUpgradeProject).ToList(),
                NoRestore = NoRestore,
                IgnoreFailedSources = IgnoreFailedSources,
             };
 
             // A held-back project that shares its version with an upgraded one is upgraded too.
             var upgradedToo = heldBack.Count == 0 ? [] : _referenceUpgrader.FindHeldBackSharingVersion(request).ToHashSet();
+            var changedToo = chosenOtherwise.Count == 0
+               ? []
+               : _referenceUpgrader.FindHeldBackSharingVersion(request with { HeldBack = chosenOtherwise.Select(ToUpgradeProject).ToList() }).ToHashSet();
 
             if (Upgrade.UpgradeType == UpgradeType.Prompt)
             {
@@ -251,7 +283,7 @@ namespace DotNetOutdated
 
                foreach (var result in results)
                {
-                  string projectName = package.Projects.First(project => project.ProjectFilePath == result.ProjectPath).Project;
+                  string projectName = package.Projects.Concat(chosenOtherwise).First(project => project.ProjectFilePath == result.ProjectPath).Project;
                   foreach (var warning in result.Warnings)
                   {
                      console.WriteLine(warning, ConsoleColor.Yellow);
@@ -290,6 +322,13 @@ namespace DotNetOutdated
                      upgradedWith,
                      upgraded: true,
                      console);
+
+                  foreach (var project in chosenOtherwise.Where(project => changedToo.Contains(ToUpgradeProject(project)) && results.Any(result => result.IsSuccess)))
+                  {
+                     console.WriteLine(
+                        $"{project.Description} shares its version of {package.Name} with a project that was upgraded, so it was changed to {package.LatestVersion} too.",
+                        ConsoleColor.Yellow);
+                  }
                }
             }
 
@@ -466,6 +505,7 @@ namespace DotNetOutdated
          TransitiveDepth = TransitiveDepth,
          Runtime = Runtime,
          VersionLock = VersionLock,
+         IncludeLatestVersionInMajor = ChoosesUpgradesInteractively,
          Prerelease = Prerelease,
          PrereleaseLabel = PrereleaseLabel,
          OlderThanDays = OlderThanDays,
@@ -512,7 +552,7 @@ namespace DotNetOutdated
          return new NuGetVersion(maxVersion);
       }
 
-      private static ConsoleColor GetUpgradeSeverityColor(DependencyUpgradeSeverity? upgradeSeverity)
+      internal static ConsoleColor GetUpgradeSeverityColor(DependencyUpgradeSeverity? upgradeSeverity)
       {
          return upgradeSeverity switch
          {

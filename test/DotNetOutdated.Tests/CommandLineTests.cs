@@ -88,6 +88,7 @@ public class CommandLineTests
         { ["-u:Prompt"], "Run: Upgrade=(True, Prompt)" },
         { ["-u=auto"], "Run: Upgrade=(True, Auto)" },
         { ["--upgrade:prompt"], "Run: Upgrade=(True, Prompt)" },
+        { ["-u:interactive", "path"], "Run: Path=path, Upgrade=(True, Interactive)" },
         { ["--upgrade=Prompt"], "Run: Upgrade=(True, Prompt)" },
         { ["-u", "path"], "Run: Path=path, Upgrade=(True, Auto)" },
         { ["path", "-u"], "Run: Path=path, Upgrade=(True, Auto)" },

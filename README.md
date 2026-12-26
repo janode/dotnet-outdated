@@ -79,8 +79,8 @@ Options:
   -t|--transitive                                       Specifies whether it should detect transitive dependencies.
   -td|--transitive-depth <TRANSITIVE_DEPTH>             Defines how many levels deep transitive dependencies should be analyzed. Integer value (default = 1)
                                                         Default value is: 1.
-  -u|--upgrade[:<TYPE>]                                 Specifies whether outdated packages should be upgraded. Possible values for <TYPE> is Auto (default) or Prompt.
-                                                        Allowed values are: Auto, Prompt.
+  -u|--upgrade[:<TYPE>]                                 Specifies whether outdated packages should be upgraded. Possible values for <TYPE> is Auto (default), Prompt or Interactive.
+                                                        Allowed values are: Auto, Prompt, Interactive.
   -f|--fail-on-updates                                  Specifies whether it should return a non-zero exit code when updates are found.
   -inc|--include <FILTER_INCLUDE>                       Specifies to only look at packages where the name contains the provided string. Culture and case insensitive. If provided multiple times, a single match
                                                         is enough to include a package.
@@ -127,9 +127,35 @@ Versioned MSBuild project SDKs declared in a project file, as `<Project Sdk="Asp
 
 ## Upgrading packages
 
-**dotnet-outdated** can automatically attempt to upgrade any outdated packages to the latest version by passing the `-u|--upgrade` option. You can let **dotnet-outdated** prompt you for each outdated package by using the `-u:prompt` option.
+**dotnet-outdated** can automatically attempt to upgrade any outdated packages to the latest version by passing the `-u|--upgrade` option. You can let **dotnet-outdated** prompt you for each outdated package by using the `-u:prompt` option, or [choose the version of each package](#choosing-versions-interactively) from a table with `-u:interactive`.
 
 If a package reference declares a [version range](https://learn.microsoft.com/nuget/concepts/package-versioning#version-ranges) with an upper bound, the latest version within that range is chosen and the upper bound is kept. For example, `[6.0.13,7)` is upgraded to `[6.0.36, 7.0.0)`, and `[6.0.13,7.0.0]` to `[7.0.0]`. This also applies to ranges in `Directory.Packages.props`, `VersionOverride` and MSBuild properties such as `$(MyPackageVersion)`. The range is rewritten in NuGet's normalized form. `--maximum-version` only narrows a declared range, so `[6.0.0, 10.0.0)` with `--maximum-version 8.0` becomes `[8.0.x, 10.0.0)`. Floating versions such as `6.*` are replaced by a plain version, and transitive packages promoted with `--transitive` are always written as a plain version.
+
+### Choosing versions interactively
+
+With `-u:interactive`, **dotnet-outdated** shows the outdated packages in a table after the report, and you choose the version of each one:
+
+```
+Choose a version for each package. Nothing is upgraded until you press Enter.
+
+  Package          Current     Minor       Latest
+> Newtonsoft.Json  ( ) 11.0.1  (*) 11.0.2  ( ) 13.0.4
+  Serilog          (*) 2.10.0  ( ) 2.12.0  ( ) 4.3.0
+
+1 of 2, used by MyProject [net10.0]
+
+Up/Down: package  Left/Right: version  C/M/L: all  Enter: upgrade  Esc: cancel
+```
+
+- **Current** leaves the package as it is, which is what every package starts at.
+- **Minor** is the newest version with the same major version as the current one. It is empty when there is no newer one.
+- **Latest** is the version `-u` would upgrade to. It is empty when that is the minor version already.
+
+The arrow keys move between packages and versions. `C`, `M` and `L` choose the current, minor or latest version of every package, or the nearest smaller upgrade for a package without one. `Enter` upgrades the packages you chose a newer version of, and `Esc` or `Ctrl+C` cancels without upgrading anything.
+
+A package is listed once for each combination of current, minor and latest version. If projects on different rows share one version (a central `PackageVersion` or a shared MSBuild property), upgrading one changes the others too, and you are told so.
+
+This needs a terminal. When the input or output is redirected, **dotnet-outdated** reports an error and upgrades nothing.
 
 ### Target frameworks a new version doesn't support
 

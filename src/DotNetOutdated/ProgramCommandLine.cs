@@ -74,7 +74,7 @@ namespace DotNetOutdated
       public Option<UpgradeType> Upgrade { get; } = new("--upgrade", "-u")
       {
          Description = "Specifies whether outdated packages should be upgraded. " +
-                       "Possible values for <TYPE> is Auto (default) or Prompt, given as -u:<TYPE>.",
+                       "Possible values for <TYPE> is Auto (default), Prompt or Interactive, given as -u:<TYPE>.",
          HelpName = "TYPE",
       };
 
@@ -188,7 +188,7 @@ namespace DotNetOutdated
 
          Path.Validators.Add(RejectOptionLikePath);
 
-         // The [suggest] directive would offer Auto and Prompt as the word after -u, which is the path: the value of
+         // The [suggest] directive would offer the upgrade types as the word after -u, which is the path: the value of
          // -u can only be attached. See NormalizeLegacySyntax.
          Upgrade.CompletionSources.Clear();
 

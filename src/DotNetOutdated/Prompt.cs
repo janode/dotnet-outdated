@@ -52,40 +52,6 @@ namespace DotNetOutdated
       /// Makes the cursor visible while the user types, then restores it. Only the real console has a cursor.
       /// </summary>
       private static CursorVisibility ShowCursor(IConsole console) =>
-          console is PhysicalConsole ? new CursorVisibility() : null;
-
-      private sealed class CursorVisibility : IDisposable
-      {
-         private readonly bool _original = true;
-
-         public CursorVisibility()
-         {
-            try
-            {
-#pragma warning disable CA1416 // Reading CursorVisible is Windows-only; elsewhere it throws and the cursor is assumed visible.
-               _original = Console.CursorVisible;
-#pragma warning restore CA1416
-            }
-            catch (Exception e) when (e is PlatformNotSupportedException or System.IO.IOException)
-            {
-            }
-
-            TrySetVisible(true);
-         }
-
-         public void Dispose() => TrySetVisible(_original);
-
-         private static void TrySetVisible(bool visible)
-         {
-            try
-            {
-               Console.CursorVisible = visible;
-            }
-            catch (Exception e) when (e is PlatformNotSupportedException or System.IO.IOException)
-            {
-               // Output is redirected, or the platform does not support it.
-            }
-         }
-      }
+          console is PhysicalConsole ? new CursorVisibility(visible: true) : null;
    }
 }

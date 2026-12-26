@@ -3,6 +3,7 @@
     public enum UpgradeType
     {
         Auto,
-        Prompt
+        Prompt,
+        Interactive
     }
 }

@@ -25,6 +25,7 @@ namespace DotNetOutdated
                                Kind = d.Dependency.Kind,
                                ResolvedVersion = d.Dependency.ResolvedVersion,
                                LatestVersion = d.LatestVersion,
+                               LatestVersionInMajor = d.LatestVersionInMajor,
                                IsAutoReferenced = d.Dependency.IsAutoReferenced,
                                IsTransitive = d.Dependency.IsTransitive,
                                UpgradeSeverity = d.UpgradeSeverity,
@@ -37,6 +38,7 @@ namespace DotNetOutdated
                 p.Kind,
                 p.ResolvedVersion,
                 p.LatestVersion,
+                p.LatestVersionInMajor,
                 p.IsTransitive,
                 p.IsAutoReferenced,
                 p.UpgradeSeverity
@@ -47,6 +49,7 @@ namespace DotNetOutdated
                     Kind = gp.Key.Kind,
                     ResolvedVersion = gp.Key.ResolvedVersion,
                     LatestVersion = gp.Key.LatestVersion,
+                    LatestVersionInMajor = gp.Key.LatestVersionInMajor,
                     IsTransitive = gp.Key.IsTransitive,
                     IsAutoReferenced = gp.Key.IsAutoReferenced,
                     UpgradeSeverity = gp.Key.UpgradeSeverity,
