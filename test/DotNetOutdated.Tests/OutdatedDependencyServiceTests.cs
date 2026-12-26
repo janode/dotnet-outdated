@@ -317,6 +317,50 @@ namespace DotNetOutdated.Tests
         }
 
         [Theory]
+        [InlineData("1.0.0", "3.0.0", "1.2.0")]
+        [InlineData("1.0.0", "3.0.0", "1.0.0")]
+        [InlineData("1.0.0", "1.2.0", "1.2.0")]
+        public async Task TheLatestVersionInTheMajor_IsReportedWhenAskedFor(string current, string latest, string latestInMajor)
+        {
+            _resolution.ResolveLatestVersionAsync(Arg.Any<LatestVersionQuery>(), Arg.Any<CancellationToken>())
+                .Returns(call => NuGetVersion.Parse(call.Arg<LatestVersionQuery>().VersionLock == VersionLock.Major ? latestInMajor : latest));
+            var project = Project("App", Dependency("Package", current));
+
+            var result = await Find([project], new OutdatedOptions { IncludeLatestVersionInMajor = true }, cancellationToken: TestContext.Current.CancellationToken);
+
+            var dependency = Assert.Single(Assert.Single(Assert.Single(result).TargetFrameworks).Dependencies);
+            Assert.Equal(NuGetVersion.Parse(latest), dependency.LatestVersion);
+            Assert.Equal(NuGetVersion.Parse(latestInMajor), dependency.LatestVersionInMajor);
+        }
+
+        [Fact]
+        public async Task TheLatestVersionInTheMajor_IsNotLookedUpOtherwise()
+        {
+            _latestVersions["Package"] = "3.0.0";
+
+            var result = await Find([Project("App", Dependency("Package", "1.0.0"))], cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Null(Assert.Single(Assert.Single(Assert.Single(result).TargetFrameworks).Dependencies).LatestVersionInMajor);
+            await _resolution.ReceivedWithAnyArgs(1).ResolveLatestVersionAsync(default!, TestContext.Current.CancellationToken);
+        }
+
+        [Fact]
+        public async Task AVersionLock_AlsoAppliesToTheLatestVersionInTheMajor()
+        {
+            // With the minor version locked, a newer minor in the same major isn't allowed either.
+            _latestVersions["Package"] = "1.0.5";
+
+            var result = await Find([Project("App", Dependency("Package", "1.0.0"))], new OutdatedOptions
+            {
+                IncludeLatestVersionInMajor = true,
+                VersionLock = VersionLock.Minor,
+            }, cancellationToken: TestContext.Current.CancellationToken);
+
+            Assert.Equal(NuGetVersion.Parse("1.0.5"), Assert.Single(Assert.Single(Assert.Single(result).TargetFrameworks).Dependencies).LatestVersionInMajor);
+            await _resolution.DidNotReceive().ResolveLatestVersionAsync(Arg.Is<LatestVersionQuery>(q => q.VersionLock != VersionLock.Minor), Arg.Any<CancellationToken>());
+        }
+
+        [Theory]
         [InlineData(null, "1.0.0", LatestVersionUnknownReason.Unresolved)]
         [InlineData(null, "(, 2.0.0)", LatestVersionUnknownReason.Unresolved)]
         [InlineData("1.0.0", "(, 2.0.0)", LatestVersionUnknownReason.NoLowerBound)]

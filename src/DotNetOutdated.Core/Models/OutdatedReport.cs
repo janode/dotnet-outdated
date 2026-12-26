@@ -112,6 +112,13 @@ namespace DotNetOutdated.Core.Models
         /// </summary>
         public NuGetVersion? LatestVersion { get; init; }
 
+        /// <summary>
+        /// The newest allowed version with the same major as the resolved version, or the resolved version when nothing
+        /// newer in that major is allowed; <see langword="null"/> when <see cref="LatestVersion"/> is, or when
+        /// <see cref="Services.OutdatedOptions.IncludeLatestVersionInMajor"/> wasn't set.
+        /// </summary>
+        public NuGetVersion? LatestVersionInMajor { get; init; }
+
         /// <summary>Why <see cref="LatestVersion"/> is unknown, or <see cref="Models.LatestVersionUnknownReason.None"/> when it is known.</summary>
         public LatestVersionUnknownReason LatestVersionUnknownReason => GetLatestVersionUnknownReason(Dependency, LatestVersion);
 

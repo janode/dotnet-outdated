@@ -162,7 +162,21 @@ internal sealed class OutdatedDependencyService(
             return null;
         }
 
-        return new OutdatedDependency { Dependency = dependency, LatestVersion = latestVersion };
+        NuGetVersion? latestVersionInMajor = null;
+        if (options.IncludeLatestVersionInMajor && query != null && latestVersion != null)
+        {
+            // The built-in lookup keeps a package's versions, so asking again with a lock makes no further requests.
+            latestVersionInMajor = latestVersion.Major == resolvedVersion!.Major
+                ? latestVersion
+                : await _resolutionService.ResolveLatestVersionAsync(query with { VersionLock = VersionLock.Major }, cancellationToken).ConfigureAwait(false);
+        }
+
+        return new OutdatedDependency
+        {
+            Dependency = dependency,
+            LatestVersion = latestVersion,
+            LatestVersionInMajor = latestVersionInMajor,
+        };
     }
 
     /// <summary>

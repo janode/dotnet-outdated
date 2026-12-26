@@ -94,6 +94,20 @@ namespace DotNetOutdated.Tests
             await infoService.Received(1).GetAllVersionsAsync(Arg.Any<PackageVersionsQuery>(), CancellationToken.None);
         }
 
+        [Fact]
+        public async Task AskingAgainWithAVersionLock_MakesNoFurtherRequest()
+        {
+            var infoService = Substitute.For<INuGetPackageInfoService>();
+            infoService.GetAllVersionsAsync(Arg.Any<PackageVersionsQuery>(), Arg.Any<CancellationToken>())
+                .Returns([new NuGetVersion("1.0.0"), new NuGetVersion("1.1.0"), new NuGetVersion("2.0.0")]);
+            var service = new NuGetPackageResolutionService(infoService);
+            var query = Query("Shared", "1.0.0", VersionLock.None, PrereleaseReporting.Auto, null);
+
+            Assert.Equal(new NuGetVersion("2.0.0"), await service.ResolveLatestVersionAsync(query, TestContext.Current.CancellationToken));
+            Assert.Equal(new NuGetVersion("1.1.0"), await service.ResolveLatestVersionAsync(query with { VersionLock = VersionLock.Major }, TestContext.Current.CancellationToken));
+            await infoService.Received(1).GetAllVersionsAsync(Arg.Any<PackageVersionsQuery>(), Arg.Any<CancellationToken>());
+        }
+
         private static LatestVersionQuery Query(string packageId, string current, VersionLock versionLock, PrereleaseReporting prerelease, string prereleaseLabel) => new()
         {
             PackageId = packageId,

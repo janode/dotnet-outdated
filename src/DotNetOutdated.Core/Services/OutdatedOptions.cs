@@ -33,6 +33,12 @@ public sealed record OutdatedOptions
     /// <summary>Which part of the resolved version must stay the same.</summary>
     public VersionLock VersionLock { get; init; } = VersionLock.None;
 
+    /// <summary>
+    /// Also find the newest version with the same major as the resolved version, reported as
+    /// <see cref="Models.OutdatedDependency.LatestVersionInMajor"/>.
+    /// </summary>
+    public bool IncludeLatestVersionInMajor { get; init; }
+
     /// <summary>Whether prerelease versions are considered.</summary>
     public PrereleaseReporting Prerelease { get; init; } = PrereleaseReporting.Auto;
 

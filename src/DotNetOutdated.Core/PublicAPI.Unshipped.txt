@@ -22,6 +22,8 @@ DotNetOutdated.Core.Models.OutdatedDependency.Dependency.init -> void
 DotNetOutdated.Core.Models.OutdatedDependency.Equals(DotNetOutdated.Core.Models.OutdatedDependency? other) -> bool
 DotNetOutdated.Core.Models.OutdatedDependency.LatestVersion.get -> NuGet.Versioning.NuGetVersion?
 DotNetOutdated.Core.Models.OutdatedDependency.LatestVersion.init -> void
+DotNetOutdated.Core.Models.OutdatedDependency.LatestVersionInMajor.get -> NuGet.Versioning.NuGetVersion?
+DotNetOutdated.Core.Models.OutdatedDependency.LatestVersionInMajor.init -> void
 DotNetOutdated.Core.Models.OutdatedDependency.OutdatedDependency() -> void
 DotNetOutdated.Core.Models.OutdatedDependency.UpgradeSeverity.get -> DotNetOutdated.Core.Models.DependencyUpgradeSeverity
 DotNetOutdated.Core.Models.OutdatedProject
@@ -121,6 +123,8 @@ DotNetOutdated.Core.Services.OutdatedOptions.IncludeFileBasedApps.get -> bool
 DotNetOutdated.Core.Services.OutdatedOptions.IncludeFileBasedApps.init -> void
 DotNetOutdated.Core.Services.OutdatedOptions.IncludeFilters.get -> System.Collections.Generic.IReadOnlyList<string!>!
 DotNetOutdated.Core.Services.OutdatedOptions.IncludeFilters.init -> void
+DotNetOutdated.Core.Services.OutdatedOptions.IncludeLatestVersionInMajor.get -> bool
+DotNetOutdated.Core.Services.OutdatedOptions.IncludeLatestVersionInMajor.init -> void
 DotNetOutdated.Core.Services.OutdatedOptions.IncludeTransitiveDependencies.get -> bool
 DotNetOutdated.Core.Services.OutdatedOptions.IncludeTransitiveDependencies.init -> void
 DotNetOutdated.Core.Services.OutdatedOptions.IncludeUpToDate.get -> bool
