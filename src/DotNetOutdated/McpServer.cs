@@ -196,7 +196,7 @@ namespace DotNetOutdated
                 new
                 {
                     name = "analyze_project",
-                    description = "Analyzes a project or file-based app for outdated packages",
+                    description = "Analyzes a project or file-based app for outdated packages. A dependency whose latest version isn't confirmed to have the same license has a licenseChange; when its requiresReview is true, ask the user to review the new license before updating the package.",
                     inputSchema = new
                     {
                         type = "object",
@@ -367,6 +367,15 @@ namespace DotNetOutdated
                         isTransitive = outdated.Dependency.IsTransitive,
                         kind = outdated.Dependency.Kind == ReferenceKind.Sdk ? "sdk" : "package",
                         upgradeSeverity = outdated.UpgradeSeverity.ToString(),
+                        licenseChange = outdated.LicenseChange is { } change
+                            ? new
+                            {
+                                kind = change.Kind.ToString(),
+                                requiresReview = change.RequiresReview,
+                                resolvedLicense = change.ResolvedLicense.Description,
+                                latestLicense = change.LatestLicense.Description,
+                            }
+                            : null,
                     }),
                 }),
             });

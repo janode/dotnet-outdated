@@ -60,9 +60,9 @@ public class CsvFormatterTests
         var csv = await FormatAsync(CultureInfo.GetCultureInfo("en-US"));
 
         const string expected =
-            "ProjectName,TargetFrameworkName,DependencyName,ResolvedVersion,LatestVersion,UpgradeSeverity\r\n" +
-            "\"My, Project\",\".NETCoreApp,Version=v9.0\",Alpha,1.0.0,2.0.0,Major\r\n" +
-            "\"My, Project\",\".NETCoreApp,Version=v9.0\",Beta,1.0.0,,Unknown\r\n";
+            "ProjectName,TargetFrameworkName,DependencyName,ResolvedVersion,LatestVersion,UpgradeSeverity,LicenseChange,ResolvedLicense,LatestLicense,LicenseRequiresReview\r\n" +
+            "\"My, Project\",\".NETCoreApp,Version=v9.0\",Alpha,1.0.0,2.0.0,Major,,,,\r\n" +
+            "\"My, Project\",\".NETCoreApp,Version=v9.0\",Beta,1.0.0,,Unknown,,,,\r\n";
 
         Assert.Equal(expected, csv);
     }
@@ -73,9 +73,9 @@ public class CsvFormatterTests
         var csv = await FormatAsync(CultureInfo.GetCultureInfo("de-DE"));
 
         const string expected =
-            "ProjectName;TargetFrameworkName;DependencyName;ResolvedVersion;LatestVersion;UpgradeSeverity\r\n" +
-            "My, Project;.NETCoreApp,Version=v9.0;Alpha;1.0.0;2.0.0;Major\r\n" +
-            "My, Project;.NETCoreApp,Version=v9.0;Beta;1.0.0;;Unknown\r\n";
+            "ProjectName;TargetFrameworkName;DependencyName;ResolvedVersion;LatestVersion;UpgradeSeverity;LicenseChange;ResolvedLicense;LatestLicense;LicenseRequiresReview\r\n" +
+            "My, Project;.NETCoreApp,Version=v9.0;Alpha;1.0.0;2.0.0;Major;;;;\r\n" +
+            "My, Project;.NETCoreApp,Version=v9.0;Beta;1.0.0;;Unknown;;;;\r\n";
 
         Assert.Equal(expected, csv);
     }

@@ -32,6 +32,10 @@ Changing a reference's version at its version location to a newer version, keepi
 The name a project gives a target framework in `TargetFrameworks`, or the framework's short name when the project gives none. Upgrades name a target framework by it.
 _Avoid_: Framework identifier, TFM string
 
+**License change**:
+A license that isn't confirmed to be the same in a dependency's resolved and latest version: it differs, or the two can't be compared. One that requires review keeps the dependency on its version unless license changes are allowed.
+_Avoid_: License violation
+
 **Outdated report**:
 Every project found at a path, each of its target frameworks, and for each reported dependency the latest version it may move to. A project or target framework with nothing to report is still in it.
 _Avoid_: Analysis result

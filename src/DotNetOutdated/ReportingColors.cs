@@ -12,6 +12,8 @@ namespace DotNetOutdated
         public ConsoleColor MinorVersionUpgrade { get; } = ConsoleColor.Yellow;
         public ConsoleColor PatchVersionUpgrade { get; } = ConsoleColor.Green;
 
+        public ConsoleColor LicenseChange { get; } = ConsoleColor.Red;
+
         public ConsoleColor UpgradeSuccess { get; } = ConsoleColor.Green;
         public ConsoleColor UpgradeFailure { get; } = ConsoleColor.Red;
     }

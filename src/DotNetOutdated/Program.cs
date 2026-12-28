@@ -69,6 +69,8 @@ namespace DotNetOutdated
 
       public bool IgnoreFailedSources { get; set; } = false;
 
+      public bool AllowLicenseChanges { get; set; } = false;
+
       public bool IncludeUpToDate { get; set; } = false;
 
       public string PrereleaseLabel { get; set; } = string.Empty;
@@ -143,6 +145,11 @@ namespace DotNetOutdated
                {
                   console.WriteLine();
                   console.WriteLine("You can upgrade packages to the latest version by passing the -u or -u:prompt option.");
+
+                  if (outdatedProjects.SelectMany(p => p.TargetFrameworks).SelectMany(f => f.Dependencies).Any(d => d.LicenseChange?.RequiresReview == true))
+                  {
+                     console.WriteLine("Packages with a license change shown in red are not upgraded by -u unless you also pass --allow-license-changes.");
+                  }
                }
 
                // Output report file
@@ -181,10 +188,26 @@ namespace DotNetOutdated
 
          var consolidatedPackages = projects.ConsolidatePackages();
 
+         // Packages that aren't upgraded without the user having seen that their license isn't confirmed to be the same.
+         List<ConsolidatedPackage> licensesToReview = AllowLicenseChanges
+            ? []
+            : consolidatedPackages.Where(package => package.LicenseChange?.RequiresReview == true).ToList();
+
          foreach (var package in consolidatedPackages)
          {
             bool upgrade = true;
             string referenceNoun = package.Kind == ReferenceKind.Sdk ? "SDK" : "package";
+
+            // Upgrading a package that shares its version variable with one of those would upgrade that one too.
+            var changesLicenseOf = licensesToReview
+               .Where(other => other == package || _referenceUpgrader.SharesVersionVariable(ToUpgrade(package), ToUpgrade(other)))
+               .ToList();
+            if (changesLicenseOf.Count != 0 && Upgrade.UpgradeType != UpgradeType.Prompt)
+            {
+               WriteLicenseHeldBack(package, changesLicenseOf, console);
+               console.WriteLine();
+               continue;
+            }
 
             // A target framework the new version declares unsupported (with a build warning) keeps its version; the
             // others are upgraded.
@@ -228,7 +251,21 @@ namespace DotNetOutdated
 
                WriteHeldBack(package, heldBack, upgradedToo, upgraded: false, console);
 
-               bool? answer = Prompt.GetYesNo(console, $"Do you wish to upgrade this {referenceNoun}?", true);
+               if (package.LicenseChange != null)
+               {
+                  WriteLicenseChange($"License: {package.LicenseChange.Description}", package.LicenseChange, console);
+                  console.WriteLine();
+               }
+
+               foreach (var other in changesLicenseOf.Where(other => other != package))
+               {
+                  WriteLicenseChange(
+                     $"{other.Description} reads its version from the same property, so it will be upgraded too. License: {other.LicenseChange.Description}",
+                     other.LicenseChange, console);
+                  console.WriteLine();
+               }
+
+               bool? answer = Prompt.GetYesNo(console, $"Do you wish to upgrade this {referenceNoun}?", defaultAnswer: changesLicenseOf.Count == 0);
                if (answer is null)
                {
                   // The input has ended, so no-one can confirm this or any later upgrade (#831).
@@ -238,6 +275,10 @@ namespace DotNetOutdated
                }
 
                upgrade = answer.Value;
+               if (upgrade)
+               {
+                  licensesToReview.RemoveAll(changesLicenseOf.Contains);
+               }
             }
 
             if (upgrade)
@@ -297,6 +338,45 @@ namespace DotNetOutdated
          }
 
          return success;
+      }
+
+      private static ReferenceUpgrade ToUpgrade(ConsolidatedPackage package) => new()
+      {
+         Name = package.Name,
+         Kind = package.Kind,
+         Version = package.LatestVersion,
+         Projects = package.Projects.Select(ToUpgradeProject).ToList(),
+      };
+
+      // Says why the package isn't upgraded: its own license, or that of packages that would be upgraded with it.
+      private static void WriteLicenseHeldBack(ConsolidatedPackage package, List<ConsolidatedPackage> changesLicenseOf, IConsole console)
+      {
+         string reason;
+         if (changesLicenseOf.Contains(package))
+         {
+            string change = package.LicenseChange.Kind == LicenseChangeKind.Changed ? "has a different license" : "may have a different license";
+            reason = $"{package.Name} {package.LatestVersion} {change} than {package.ResolvedVersion} ({package.LicenseChange.Description}), so it wasn't upgraded.";
+         }
+         else
+         {
+            string others = string.Join(", ", changesLicenseOf.Select(other => $"{other.Name} ({other.LicenseChange.Description})").Distinct());
+            reason = $"{package.Name} wasn't upgraded to {package.LatestVersion}, because it reads its version from the same property as a package whose license may change: {others}.";
+         }
+
+         console.WriteLine($"{reason} Review the license, then pass --allow-license-changes to upgrade it.", ConsoleColor.Yellow);
+      }
+
+      // In red when it needs a review before upgrading.
+      private static void WriteLicenseChange(string text, LicenseChange change, IConsole console)
+      {
+         if (change.RequiresReview)
+         {
+            console.Write(text, Constants.ReportingColors.LicenseChange);
+         }
+         else
+         {
+            console.Write(text);
+         }
       }
 
       private static UpgradeProject ToUpgradeProject(PackageProjectReference project) =>
@@ -411,6 +491,12 @@ namespace DotNetOutdated
                   console.Write(dependency.Description().PadRight(columnWidths[0] + 2));
 
                   WriteColoredUpgrade(dependency.UpgradeSeverity, dependency.Dependency.ResolvedVersion, dependency.LatestVersion, columnWidths[1], columnWidths[2], console);
+
+                  if (dependency.LicenseChange != null)
+                  {
+                     console.Write("  ");
+                     WriteLicenseChange($"License: {dependency.LicenseChange.Description}", dependency.LicenseChange, console);
+                  }
 
                   console.WriteLine();
                }

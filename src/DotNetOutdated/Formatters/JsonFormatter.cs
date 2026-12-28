@@ -26,7 +26,10 @@ internal class JsonFormatter : IOutputFormatter
                                 dependency.Dependency.Name,
                                 dependency.Dependency.ResolvedVersion?.ToString(),
                                 dependency.LatestVersion?.ToString(),
-                                dependency.UpgradeSeverity))
+                                dependency.UpgradeSeverity,
+                                dependency.LicenseChange is { } change
+                                    ? new LicenseChange(change.Kind, change.RequiresReview, change.ResolvedLicense.Description, change.LatestLicense.Description)
+                                    : null))
                             .ToList()))
                     .ToList()))
             .ToList());
@@ -46,5 +49,13 @@ internal class JsonFormatter : IOutputFormatter
         string Name,
         string ResolvedVersion,
         string LatestVersion,
-        [property: JsonConverter(typeof(JsonStringEnumConverter))] DependencyUpgradeSeverity UpgradeSeverity);
+        [property: JsonConverter(typeof(JsonStringEnumConverter))] DependencyUpgradeSeverity UpgradeSeverity,
+        [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LicenseChange LicenseChange);
+
+    // Only there when the license isn't confirmed to be the same.
+    private sealed record LicenseChange(
+        [property: JsonConverter(typeof(JsonStringEnumConverter))] LicenseChangeKind Kind,
+        bool RequiresReview,
+        string ResolvedLicense,
+        string LatestLicense);
 }

@@ -96,6 +96,7 @@ Options:
   -r|--recursive                                        Recursively search for all projects within the provided directory.
   -fba|--include-file-based-apps                        Include loose file-based apps when recursively searching a directory.
   -ifs|--ignore-failed-sources                          Treat package source failures as warnings.
+  -alc|--allow-license-changes                          Upgrade packages even when the license of the new version is different, or can't be confirmed to be the same.
   -utd|--include-up-to-date                             Include all dependencies in the report even the ones not outdated.
   -prl|--pre-release-label <PRERELEASE_LABEL>           Specifies an optional label to restrict matches to when looking for pre-release versions of packages. For example, a label of 'rc.1' would only match
                                                         pre-release packages with a pre-release label that starts with that prefix.
@@ -142,6 +143,32 @@ Microsoft.Extensions.Options 11.0.0 doesn't support net8.0, so MyProject [net8.0
 ```
 
 To find out, **dotnet-outdated** downloads a new version that reaches the target framework only through netstandard, and looks in the MSBuild files restore would use for that framework, and in those of the dependencies it brings in for it, for the warning. A version that can't be downloaded or read is treated as supported. A reference whose version is shared with a target framework being upgraded (an unconditional `PackageReference`, a central `PackageVersion`, or a shared MSBuild property) is still upgraded and restored, and you are told so (before you're asked, with `-u:prompt`); declare it separately for each target framework to keep the unsupported ones on their version.
+
+### License changes
+
+A package can change its license from one version to the next. The report shows when the license of the latest version is different from that of the version you use, or can't be confirmed to be the same:
+
+```
+FluentAssertions  7.0.0  -> 8.12.1  License: Apache-2.0 -> LICENSE (file)
+Serilog           2.7.1  -> 4.4.2   License: https://www.apache.org/licenses/LICENSE-2.0 -> Apache-2.0
+```
+
+A change shown in red needs your review, so `-u` leaves the package on its version and tells you why. With `-u:prompt` you see the change before you're asked, and the default answer is no. Once you have reviewed the new license, pass `-alc|--allow-license-changes` to upgrade, together with `--include` to accept it for one package only:
+
+```bash
+dotnet outdated -u --allow-license-changes --include FluentAssertions
+```
+
+| License of the version you use | License of the latest version | Upgraded by `-u` |
+|-|-|-|
+| SPDX expression or license file | Another expression, a file with other text, or declared in another way | No |
+| Only a link (`licenseUrl`), or none | A license file, another link, or none | No, as the terms can't be compared |
+| Only a link, or none | SPDX expression | Yes, as this is how most packages replaced their link |
+| Either license can't be read, for example because no source has the version | | Yes |
+
+License files are compared by their text, ignoring line wrapping and the years of copyright notices. A package that replaces its license file with the expression for the same license is still reported as changed. A package that reads its version from the same MSBuild property as one that is left on its version is left on its version too. Without `--transitive`, the licenses of the packages that your references bring in are not checked.
+
+The JSON, CSV and Markdown reports include the change too. To compare the licenses, **dotnet-outdated** reads the version you use from the global packages folder and the latest version's manifest from the package source. It downloads a package only when both versions have a license file, or when the source doesn't serve the manifest on its own.
 
 ## Working with secure feeds
 

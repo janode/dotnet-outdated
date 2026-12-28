@@ -12,5 +12,11 @@ namespace DotNetOutdated.Models
         public string ResolvedVersion { get; set; }
         public string LatestVersion { get; set; }
         public string UpgradeSeverity { get; set; }
+
+        /// <summary>The license columns are empty unless the license isn't confirmed to be the same.</summary>
+        public string LicenseChange { get; set; }
+        public string ResolvedLicense { get; set; }
+        public string LatestLicense { get; set; }
+        public string LicenseRequiresReview { get; set; }
     }
 }

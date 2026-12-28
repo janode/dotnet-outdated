@@ -2605,6 +2605,57 @@ Information(""Outdated Sdk"");")
             Assert.Contains("Version=\"13.0.1\"", fileSystem.File.ReadAllText(propsPath));
         }
 
+        [Theory]
+        [InlineData("Contoso.A", "Contoso.B", true)]
+        [InlineData("Contoso.B", "Contoso.A", true)]
+        [InlineData("Contoso.A", "Contoso.C", false)]
+        // Both literal, and both without a version: nothing is shared.
+        [InlineData("Contoso.C", "Contoso.D", false)]
+        [InlineData("Contoso.E", "Contoso.F", false)]
+        public void PackagesReadingTheSameProperty_ShareAVersionVariable_AcrossProjects(string name, string other, bool expected)
+        {
+            var firstPath = XFS.Path(@"c:\repo\First\First.csproj");
+            var secondPath = XFS.Path(@"c:\repo\Second\Second.csproj");
+            static string ProjectWith(string references) => $"<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup>{references}</ItemGroup></Project>";
+            var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
+            {
+                [XFS.Path(@"c:\repo\Directory.Build.props")] = new("<Project><PropertyGroup><ContosoVersion>1.0.0</ContosoVersion></PropertyGroup></Project>"),
+                [firstPath] = new(ProjectWith("""<PackageReference Include="Contoso.A" Version="$(ContosoVersion)" /><PackageReference Include="Contoso.C" Version="1.0.0" />""")),
+                [secondPath] = new(ProjectWith("""<PackageReference Include="Contoso.B" Version="$(ContosoVersion)" /><PackageReference Include="Contoso.D" Version="1.0.0" />""")),
+            });
+            var service = new ReferenceUpgrader(Substitute.For<IDotNetRunner>(), fileSystem);
+            ReferenceUpgrade Upgrade(string package) => new()
+            {
+                Name = package,
+                Kind = ReferenceKind.Package,
+                Version = new NuGetVersion("2.0.0"),
+                Projects = [new UpgradeProject(package is "Contoso.B" or "Contoso.D" ? secondPath : firstPath, "net10.0")],
+            };
+
+            Assert.Equal(expected, service.SharesVersionVariable(Upgrade(name), Upgrade(other)));
+        }
+
+        [Fact]
+        public void FileBasedAppPackagesReadingTheSameProperty_ShareAVersionVariable()
+        {
+            var appPath = XFS.Path(@"c:\repo\app.cs");
+            var fileSystem = new MockFileSystem(new Dictionary<string, MockFileData>
+            {
+                [appPath] = new("#:property V=1.0.0\n#:package Contoso.A@$(V)\n#:package Contoso.B@$(V)\n#:package Contoso.C@1.0.0\n"),
+            });
+            var service = new ReferenceUpgrader(Substitute.For<IDotNetRunner>(), fileSystem);
+            ReferenceUpgrade Upgrade(string package) => new()
+            {
+                Name = package,
+                Kind = ReferenceKind.Package,
+                Version = new NuGetVersion("2.0.0"),
+                Projects = [new UpgradeProject(appPath, "net10.0")],
+            };
+
+            Assert.True(service.SharesVersionVariable(Upgrade("Contoso.A"), Upgrade("Contoso.B")));
+            Assert.False(service.SharesVersionVariable(Upgrade("Contoso.A"), Upgrade("Contoso.C")));
+        }
+
         // The held-back project's version changed, so it is restored like the upgraded ones.
         [Fact]
         public void ACentralVersionSharedWithAHeldBackProject_RestoresTheHeldBackProject()

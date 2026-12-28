@@ -28,6 +28,7 @@ namespace DotNetOutdated
                                IsAutoReferenced = d.Dependency.IsAutoReferenced,
                                IsTransitive = d.Dependency.IsTransitive,
                                UpgradeSeverity = d.UpgradeSeverity,
+                               LicenseChange = d.LicenseChange,
                            };
 
             // Now group them by package
@@ -50,6 +51,10 @@ namespace DotNetOutdated
                     IsTransitive = gp.Key.IsTransitive,
                     IsAutoReferenced = gp.Key.IsAutoReferenced,
                     UpgradeSeverity = gp.Key.UpgradeSeverity,
+
+                    // Projects with other sources can get another answer, such as a license that couldn't be read. The
+                    // package is upgraded for all of them at once, so one that needs a review decides.
+                    LicenseChange = gp.Select(p => p.LicenseChange).OfType<LicenseChange>().OrderByDescending(change => change.RequiresReview).FirstOrDefault(),
                     Projects = gp.Select(v => new PackageProjectReference
                     {
                         Project = v.Project,

@@ -445,3 +445,66 @@ override DotNetOutdated.Core.Services.TargetFrameworkSupportQuery.GetHashCode() 
 override DotNetOutdated.Core.Services.TargetFrameworkSupportQuery.ToString() -> string!
 static DotNetOutdated.Core.Services.TargetFrameworkSupportQuery.operator ==(DotNetOutdated.Core.Services.TargetFrameworkSupportQuery? left, DotNetOutdated.Core.Services.TargetFrameworkSupportQuery? right) -> bool
 static DotNetOutdated.Core.Services.TargetFrameworkSupportQuery.operator !=(DotNetOutdated.Core.Services.TargetFrameworkSupportQuery? left, DotNetOutdated.Core.Services.TargetFrameworkSupportQuery? right) -> bool
+DotNetOutdated.Core.Models.LicenseChange
+DotNetOutdated.Core.Models.LicenseChange.<Clone>$() -> DotNetOutdated.Core.Models.LicenseChange!
+DotNetOutdated.Core.Models.LicenseChange.Description.get -> string!
+DotNetOutdated.Core.Models.LicenseChange.Equals(DotNetOutdated.Core.Models.LicenseChange? other) -> bool
+DotNetOutdated.Core.Models.LicenseChange.Kind.get -> DotNetOutdated.Core.Models.LicenseChangeKind
+DotNetOutdated.Core.Models.LicenseChange.Kind.init -> void
+DotNetOutdated.Core.Models.LicenseChange.LatestLicense.get -> DotNetOutdated.Core.Models.PackageLicense!
+DotNetOutdated.Core.Models.LicenseChange.LatestLicense.init -> void
+DotNetOutdated.Core.Models.LicenseChange.LicenseChange() -> void
+DotNetOutdated.Core.Models.LicenseChange.RequiresReview.get -> bool
+DotNetOutdated.Core.Models.LicenseChange.ResolvedLicense.get -> DotNetOutdated.Core.Models.PackageLicense!
+DotNetOutdated.Core.Models.LicenseChange.ResolvedLicense.init -> void
+DotNetOutdated.Core.Models.LicenseChangeKind
+DotNetOutdated.Core.Models.LicenseChangeKind.Changed = 0 -> DotNetOutdated.Core.Models.LicenseChangeKind
+DotNetOutdated.Core.Models.LicenseChangeKind.NotComparable = 1 -> DotNetOutdated.Core.Models.LicenseChangeKind
+DotNetOutdated.Core.Models.OutdatedDependency.LicenseChange.get -> DotNetOutdated.Core.Models.LicenseChange?
+DotNetOutdated.Core.Models.OutdatedDependency.LicenseChange.init -> void
+DotNetOutdated.Core.Models.PackageLicense
+DotNetOutdated.Core.Models.PackageLicense.<Clone>$() -> DotNetOutdated.Core.Models.PackageLicense!
+DotNetOutdated.Core.Models.PackageLicense.Description.get -> string!
+DotNetOutdated.Core.Models.PackageLicense.Equals(DotNetOutdated.Core.Models.PackageLicense? other) -> bool
+DotNetOutdated.Core.Models.PackageLicense.PackageLicense() -> void
+DotNetOutdated.Core.Models.PackageLicense.Type.get -> DotNetOutdated.Core.Models.PackageLicenseType
+DotNetOutdated.Core.Models.PackageLicense.Type.init -> void
+DotNetOutdated.Core.Models.PackageLicense.Value.get -> string!
+DotNetOutdated.Core.Models.PackageLicense.Value.init -> void
+DotNetOutdated.Core.Models.PackageLicenseType
+DotNetOutdated.Core.Models.PackageLicenseType.Expression = 3 -> DotNetOutdated.Core.Models.PackageLicenseType
+DotNetOutdated.Core.Models.PackageLicenseType.File = 4 -> DotNetOutdated.Core.Models.PackageLicenseType
+DotNetOutdated.Core.Models.PackageLicenseType.None = 1 -> DotNetOutdated.Core.Models.PackageLicenseType
+DotNetOutdated.Core.Models.PackageLicenseType.Unknown = 0 -> DotNetOutdated.Core.Models.PackageLicenseType
+DotNetOutdated.Core.Models.PackageLicenseType.Url = 2 -> DotNetOutdated.Core.Models.PackageLicenseType
+DotNetOutdated.Core.Services.INuGetPackageInfoService.FindLicenseChangeAsync(DotNetOutdated.Core.Services.LicenseChangeQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<DotNetOutdated.Core.Models.LicenseChange?>!
+DotNetOutdated.Core.Services.IReferenceUpgrader.SharesVersionVariable(DotNetOutdated.Core.Services.ReferenceUpgrade! upgrade, DotNetOutdated.Core.Services.ReferenceUpgrade! other) -> bool
+DotNetOutdated.Core.Services.LicenseChangeQuery
+DotNetOutdated.Core.Services.LicenseChangeQuery.<Clone>$() -> DotNetOutdated.Core.Services.LicenseChangeQuery!
+DotNetOutdated.Core.Services.LicenseChangeQuery.Equals(DotNetOutdated.Core.Services.LicenseChangeQuery? other) -> bool
+DotNetOutdated.Core.Services.LicenseChangeQuery.LatestVersion.get -> NuGet.Versioning.NuGetVersion!
+DotNetOutdated.Core.Services.LicenseChangeQuery.LatestVersion.init -> void
+DotNetOutdated.Core.Services.LicenseChangeQuery.LicenseChangeQuery() -> void
+DotNetOutdated.Core.Services.LicenseChangeQuery.PackageId.get -> string!
+DotNetOutdated.Core.Services.LicenseChangeQuery.PackageId.init -> void
+DotNetOutdated.Core.Services.LicenseChangeQuery.ProjectFilePath.get -> string?
+DotNetOutdated.Core.Services.LicenseChangeQuery.ProjectFilePath.init -> void
+DotNetOutdated.Core.Services.LicenseChangeQuery.ResolvedVersion.get -> NuGet.Versioning.NuGetVersion!
+DotNetOutdated.Core.Services.LicenseChangeQuery.ResolvedVersion.init -> void
+DotNetOutdated.Core.Services.LicenseChangeQuery.Sources.get -> System.Collections.Generic.IReadOnlyList<System.Uri!>!
+DotNetOutdated.Core.Services.LicenseChangeQuery.Sources.init -> void
+override DotNetOutdated.Core.Models.LicenseChange.Equals(object? obj) -> bool
+override DotNetOutdated.Core.Models.LicenseChange.GetHashCode() -> int
+override DotNetOutdated.Core.Models.LicenseChange.ToString() -> string!
+override DotNetOutdated.Core.Models.PackageLicense.Equals(object? obj) -> bool
+override DotNetOutdated.Core.Models.PackageLicense.GetHashCode() -> int
+override DotNetOutdated.Core.Models.PackageLicense.ToString() -> string!
+override DotNetOutdated.Core.Services.LicenseChangeQuery.Equals(object? obj) -> bool
+override DotNetOutdated.Core.Services.LicenseChangeQuery.GetHashCode() -> int
+override DotNetOutdated.Core.Services.LicenseChangeQuery.ToString() -> string!
+static DotNetOutdated.Core.Models.LicenseChange.operator !=(DotNetOutdated.Core.Models.LicenseChange? left, DotNetOutdated.Core.Models.LicenseChange? right) -> bool
+static DotNetOutdated.Core.Models.LicenseChange.operator ==(DotNetOutdated.Core.Models.LicenseChange? left, DotNetOutdated.Core.Models.LicenseChange? right) -> bool
+static DotNetOutdated.Core.Models.PackageLicense.operator !=(DotNetOutdated.Core.Models.PackageLicense? left, DotNetOutdated.Core.Models.PackageLicense? right) -> bool
+static DotNetOutdated.Core.Models.PackageLicense.operator ==(DotNetOutdated.Core.Models.PackageLicense? left, DotNetOutdated.Core.Models.PackageLicense? right) -> bool
+static DotNetOutdated.Core.Services.LicenseChangeQuery.operator !=(DotNetOutdated.Core.Services.LicenseChangeQuery? left, DotNetOutdated.Core.Services.LicenseChangeQuery? right) -> bool
+static DotNetOutdated.Core.Services.LicenseChangeQuery.operator ==(DotNetOutdated.Core.Services.LicenseChangeQuery? left, DotNetOutdated.Core.Services.LicenseChangeQuery? right) -> bool
